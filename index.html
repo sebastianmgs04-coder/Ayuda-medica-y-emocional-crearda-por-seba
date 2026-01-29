@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refugio Digital - By Sebastian Gamez</title>
+    <style>
+        body { background: #fdf6f0; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; color: #4a4a4a; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; border: 1px solid #eee; }
+        
+        .bienvenida { background: #d48166; color: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.95rem; line-height: 1.4; box-shadow: 0 4px 10px rgba(212,129,102,0.3); font-weight: bold; }
+        h2 { color: #d48166; margin: 5px 0; font-size: 1.6rem; }
+        .autor-tag { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 5px; width: 100%; }
+        
+        textarea { width: 100%; height: 110px; border-radius: 12px; border: 2px solid #eee; padding: 12px; font-size: 16px; box-sizing: border-box; outline: none; transition: 0.3s; background: #fafafa; }
+        textarea:focus { border-color: #d48166; background: white; }
+        
+        .mensaje-madre { background: #fff5f2; padding: 20px; border-radius: 15px; border-left: 5px solid #d48166; margin-top: 20px; text-align: left; line-height: 1.5; animation: fadeIn 0.5s; }
+        .medicamentos-box { background: #eef9ff; padding: 15px; border-radius: 10px; margin-top: 15px; font-size: 0.9rem; border-left: 5px solid #4d94ff; text-align: left; color: #2c5282; }
+        
+        .boton-sos { display: block; background: #ff4d4d; color: white; padding: 18px; text-decoration: none; border-radius: 12px; font-weight: bold; margin-top: 15px; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(255,77,77,0.3); transition: 0.2s; }
+        .boton-sos:active { transform: scale(0.98); }
+        .boton-video { background: #4d94ff; color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; width: 100%; cursor: pointer; margin-top: 10px; font-size: 1rem; }
+        
+        video { width: 100%; border-radius: 15px; margin-top: 15px; background: #000; display: none; transform: scaleX(-1); }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body onload="pedirPermisosAlInicio()">
+
+    <div class="card">
+        <div class="bienvenida">
+            ¡Hola! Estás en el Refugio Digital.<br>
+            Sebastian Matias Gamez Sosa te acompaña.
+        </div>
+        
+        <h2>Refugio Digital</h2>
+        <div class="autor-tag">By Sebastian Matias Gamez Sosa</div>
+        
+        <p>¿Qué sientes o qué te duele? Te escucho...</p>
+        <textarea id="inputUsuario" placeholder="Escribe aquí, no tengas miedo..."></textarea>
+
+        <div id="pantallaAyuda" style="display:none;">
+            <div id="textoRespuesta" class="mensaje-madre"></div>
+            <div id="seccionMeds"></div>
+            <video id="v" autoplay playsinline></video>
+            <div id="controlesEmergencia"></div>
+        </div>
+        
+        <div style="margin-top:30px; font-size:9px; color:#ccc; letter-spacing: 0.5px;">
+            © 2026 SEBASTIAN GAMEZ | TODOS LOS DERECHOS RESERVADOS
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('inputUsuario');
+        const pantallaAyuda = document.getElementById('pantallaAyuda');
+        const textoRespuesta = document.getElementById('textoRespuesta');
+        const seccionMeds = document.getElementById('seccionMeds');
+        const controles = document.getElementById('controlesEmergencia');
+        let numeroPais = "911";
+
+        // Detector de País para Venezuela y el mundo
+        fetch('https://ipapi.co/json/').then(r => r.json()).then(d => {
+            const lista = {"VE":"911", "ES":"112", "MX":"911", "CO":"123", "AR":"911", "CL":"131", "PE":"106", "US":"911"};
+            numeroPais = lista[d.country_code] || "911";
+        });
+
+        async function pedirPermisosAlInicio() {
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: true });
+                s.getTracks().forEach(t => t.stop());
+            } catch (e) { console.log("Permiso de cámara listo para activarse."); }
+        }
+
+        input.addEventListener('input', function() {
+            const t = input.value.toLowerCase();
+            
+            if (t.length > 3) {
+                pantallaAyuda.style.display = "block";
+                
+                // TU FRASE MATERNA PERSONALIZADA
+                textoRespuesta.innerHTML = `<strong>Estás bien, puedes apoyarte en mí.</strong><br><br>Intenta no esforzarte. Sigue los pasos a continuación. Si no te sientes mejor, te daré nombres de medicamentos, pero si no mejoras deberías buscar un doctor.`;
+
+                // Radar de Medicamentos
+                if (t.includes("cabeza") || t.includes("fiebre")) {
+                    seccionMeds.innerHTML = `<div class="medicamentos-box"><strong>Sugerencia de ayuda:</strong> Podrías usar Paracetamol o Ibuprofeno. Busca un lugar fresco y oscuro para descansar.</div>`;
+                } else if (t.includes("estomago") || t.includes("panza") || t.includes("vomito")) {
+                    seccionMeds.innerHTML = `<div class="medicamentos-box"><strong>Sugerencia de ayuda:</strong> Toma sales de rehidratación o una infusión tibia de manzanilla. Evita alimentos sólidos.</div>`;
+                } else {
+                    seccionMeds.innerHTML = "";
+                }
+
+                // Radar de Emergencia Grave
+                if (t.includes("pecho") || t.includes("aire") || t.includes("infarto") || t.includes("brazo") || t.includes("corazon")) {
+                    controles.innerHTML = `
+                        <button class="boton-video" onclick="activarVideo()">📹 INICIAR ASISTENCIA VISUAL</button>
+                        <a href="tel:${numeroPais}" class="boton-sos">📞 LLAMAR EMERGENCIAS (${numeroPais})</a>
+                    `;
+                } else {
+                    controles.innerHTML = "";
+                }
+            } else {
+                pantallaAyuda.style.display = "none";
+            }
+        });
+
+        async function activarVideo() {
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: true });
+                const video = document.getElementById('v');
+                video.srcObject = s;
+                video.style.display = "block";
+            } catch (e) { 
+                alert("Error de seguridad: Por favor, usa un link seguro (HTTPS) para activar la cámara o permite el acceso en los ajustes de tu navegador."); 
+            }
+        }
+    </script>
+</body>
+</html>
